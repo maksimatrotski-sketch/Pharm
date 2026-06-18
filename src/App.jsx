@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -14,6 +14,8 @@ import contractAdministrationImage from './images/contract_administration.png';
 import industryEventsImage from './images/industry_events.png';
 import negotiationsImage from './images/negotiations_and_representation.png';
 import representInterestsImage from './images/represent_interests.png';
+
+const CONTACT_EMAIL = 'aa@aa.aa';
 
 const workAreas = [
   {
@@ -102,6 +104,8 @@ const environments = [
 ];
 
 function App() {
+  const [toast, setToast] = useState(null);
+
   useEffect(() => {
     const revealElements = document.querySelectorAll('.reveal');
 
@@ -124,6 +128,59 @@ function App() {
 
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!toast) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setToast(null);
+    }, 4200);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [toast]);
+
+  const handleContactSubmit = (event) => {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData.entries());
+    const hasContact = data.email || data.phone || data.telegram || data.max;
+
+    if (!data.name || !data.company || !hasContact) {
+      setToast({
+        type: 'error',
+        message: 'Не отправлено. Заполните ФИО, организацию и хотя бы один контакт.',
+      });
+      return;
+    }
+
+    const subject = `Заявка на консультацию: ${data.company}`;
+    const body = [
+      'Новая заявка на консультацию',
+      '',
+      `ФИО представителя: ${data.name}`,
+      `Название организации: ${data.company}`,
+      `Email: ${data.email || '-'}`,
+      `Phone Number: ${data.phone || '-'}`,
+      `Telegram: ${data.telegram || '-'}`,
+      `Max: ${data.max || '-'}`,
+    ].join('\n');
+
+    const mailtoUrl = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+      subject,
+    )}&body=${encodeURIComponent(body)}`;
+    form.reset();
+    setToast({
+      type: 'success',
+      message: 'Отправлено.',
+    });
+    window.setTimeout(() => {
+      window.location.href = mailtoUrl;
+    }, 350);
+  };
 
   return (
     <main>
@@ -239,30 +296,30 @@ function App() {
 
       <section className="contact" id="contact">
         <h2>Записаться на консультацию</h2>
-        <form>
+        <form onSubmit={handleContactSubmit}>
           <label>
             ФИО представителя
-            <input type="text" />
+            <input name="name" type="text" required />
           </label>
           <label>
             Название организации
-            <input type="text" />
+            <input name="company" type="text" required />
           </label>
           <label>
             Email
-            <input type="email" />
+            <input name="email" type="email" />
           </label>
           <label>
             Phone Number
-            <input type="tel" placeholder="+375" />
+            <input name="phone" type="tel" placeholder="+375" />
           </label>
           <label>
             Telegram
-            <input type="text" />
+            <input name="telegram" type="text" />
           </label>
           <label>
             Max
-            <input type="text" />
+            <input name="max" type="text" />
           </label>
           <button type="submit">Записаться</button>
         </form>
@@ -282,6 +339,11 @@ function App() {
           </a>
         </div>
       </footer>
+      {toast && (
+        <div className={`toast toast-${toast.type}`} role="status" aria-live="polite">
+          {toast.message}
+        </div>
+      )}
     </main>
   );
 }
